@@ -38,21 +38,28 @@ struct WorkoutHistoryDetailView: View {
                             Text("Brak serii")
                                 .foregroundStyle(.secondary)
                         } else {
+                            let displayNumbers = workingSetNumbers(for: sets)
                             ForEach(sets) { workoutSet in
                                 HStack {
-                                    Text("Seria \(workoutSet.order + 1)")
-                                        .foregroundStyle(.secondary)
+                                    if workoutSet.setType == .warmup {
+                                        Text("Rozgrzewka")
+                                            .font(.caption.weight(.semibold))
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 3)
+                                            .background(Color.orange.opacity(0.16), in: Capsule())
+                                            .foregroundStyle(.orange)
+                                    } else {
+                                        Text("Seria \(displayNumbers[workoutSet.id] ?? (workoutSet.order + 1))")
+                                            .foregroundStyle(.secondary)
 
-                                    if workoutSet.setType != .normal {
-                                        Text(workoutSet.setType.displayName)
-                                            .font(.caption2.weight(.semibold))
-                                            .padding(.horizontal, 6)
-                                            .padding(.vertical, 2)
-                                            .background(
-                                                (workoutSet.setType == .warmup ? Color.orange : Color.red).opacity(0.16),
-                                                in: Capsule()
-                                            )
-                                            .foregroundStyle(workoutSet.setType == .warmup ? .orange : .red)
+                                        if workoutSet.setType == .failure {
+                                            Text(workoutSet.setType.displayName)
+                                                .font(.caption2.weight(.semibold))
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .background(Color.red.opacity(0.16), in: Capsule())
+                                                .foregroundStyle(.red)
+                                        }
                                     }
 
                                     Spacer()
@@ -106,5 +113,15 @@ struct WorkoutHistoryDetailView: View {
         } message: {
             Text("Trening z dnia \(Formatting.shortDate(WorkoutStats.sessionDate(session))) zostanie trwale usunięty.")
         }
+    }
+
+    private func workingSetNumbers(for sets: [WorkoutSet]) -> [UUID: Int] {
+        var result: [UUID: Int] = [:]
+        var count = 0
+        for item in sets where item.setType != .warmup {
+            count += 1
+            result[item.id] = count
+        }
+        return result
     }
 }

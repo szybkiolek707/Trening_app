@@ -1,10 +1,12 @@
+import SwiftData
 import SwiftUI
 import UIKit
 
 struct WorkoutSetRow: View {
+    @Environment(\.modelContext) private var modelContext
     @Bindable var workoutSet: WorkoutSet
 
-    let setNumber: Int
+    let setNumber: Int?
     var isPersonalRecord: Bool = false
     let onChanged: () -> Void
     let onToggleCompleted: (Bool) -> Void
@@ -15,7 +17,7 @@ struct WorkoutSetRow: View {
 
     init(
         workoutSet: WorkoutSet,
-        setNumber: Int,
+        setNumber: Int?,
         isPersonalRecord: Bool = false,
         onChanged: @escaping () -> Void,
         onToggleCompleted: @escaping (Bool) -> Void,
@@ -36,8 +38,7 @@ struct WorkoutSetRow: View {
             Menu {
                 ForEach(SetType.allCases) { type in
                     Button {
-                        workoutSet.setType = type
-                        onChanged()
+                        selectSetType(type)
                     } label: {
                         if workoutSet.setType == type {
                             Label(type.displayName, systemImage: "checkmark")
@@ -48,10 +49,11 @@ struct WorkoutSetRow: View {
                 }
             } label: {
                 setTypeBadge
-                    .frame(width: 28, height: 32)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Typ serii \(setNumber): \(workoutSet.setType.displayName)")
+            .accessibilityLabel(setTypeAccessibilityLabel)
+            .accessibilityHint("Dotknij, aby zmienić typ serii")
 
             TextField("0", text: $weightText)
                 .keyboardType(.decimalPad)
@@ -110,9 +112,32 @@ struct WorkoutSetRow: View {
                     .frame(width: 28, height: 36)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Usuń serię \(setNumber)")
+            .accessibilityLabel(setDeleteAccessibilityLabel)
         }
         .padding(.vertical, 2)
+    }
+
+    private func selectSetType(_ type: SetType) {
+        guard workoutSet.setType != type else { return }
+        workoutSet.setTypeRaw = type.rawValue
+        try? modelContext.save()
+        let generator = UISelectionFeedbackGenerator()
+        generator.selectionChanged()
+        onChanged()
+    }
+
+    private var setTypeAccessibilityLabel: String {
+        if let setNumber {
+            return "Typ serii \(setNumber): \(workoutSet.setType.displayName)"
+        }
+        return "Typ serii: \(workoutSet.setType.displayName)"
+    }
+
+    private var setDeleteAccessibilityLabel: String {
+        if let setNumber {
+            return "Usuń serię \(setNumber)"
+        }
+        return "Usuń serię rozgrzewkową"
     }
 
     @ViewBuilder
@@ -120,31 +145,41 @@ struct WorkoutSetRow: View {
         switch workoutSet.setType {
         case .warmup:
             Text("R")
-                .font(.caption.weight(.bold))
+                .font(.subheadline.weight(.bold))
                 .foregroundStyle(.orange)
-                .frame(width: 26, height: 26)
-                .background(Color.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: 6))
+                .frame(width: 34, height: 34)
+                .background(Color.orange.opacity(0.18), in: RoundedRectangle(cornerRadius: 8))
         case .failure:
-            if isPersonalRecord {
-                Image(systemName: "medal.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(.orange)
-            } else {
+            ZStack(alignment: .topTrailing) {
                 Text("U")
-                    .font(.caption.weight(.bold))
+                    .font(.subheadline.weight(.bold))
                     .foregroundStyle(.red)
-                    .frame(width: 26, height: 26)
-                    .background(Color.red.opacity(0.16), in: RoundedRectangle(cornerRadius: 6))
+                    .frame(width: 34, height: 34)
+                    .background(Color.red.opacity(0.18), in: RoundedRectangle(cornerRadius: 8))
+
+                if isPersonalRecord {
+                    Image(systemName: "medal.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.orange)
+                        .offset(x: 4, y: -4)
+                }
             }
         case .normal:
             if isPersonalRecord {
                 Image(systemName: "medal.fill")
                     .font(.subheadline)
                     .foregroundStyle(.orange)
+                    .frame(width: 34, height: 34)
+                    .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
             } else {
-                Text("\(setNumber)")
+                Text("\(setNumber ?? (workoutSet.order + 1))")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(workoutSet.isCompleted ? .green : .secondary)
+                    .foregroundStyle(workoutSet.isCompleted ? .green : .primary)
+                    .frame(width: 34, height: 34)
+                    .background(
+                        (workoutSet.isCompleted ? Color.green.opacity(0.14) : Color(.tertiarySystemFill)),
+                        in: RoundedRectangle(cornerRadius: 8)
+                    )
             }
         }
     }

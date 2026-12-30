@@ -45,7 +45,7 @@ struct WorkoutExerciseCard: View {
             if !sortedSets.isEmpty {
                 HStack(spacing: 8) {
                     Text("#")
-                        .frame(width: 28, alignment: .center)
+                        .frame(width: 44, alignment: .center)
                     Text(exercise.isDumbbell ? "kg / 1 hantlę" : "Ciężar (kg)")
                         .frame(maxWidth: .infinity, alignment: .center)
                     Text("Powt.")
@@ -61,7 +61,7 @@ struct WorkoutExerciseCard: View {
                 ForEach(sortedSets) { workoutSet in
                     WorkoutSetRow(
                         workoutSet: workoutSet,
-                        setNumber: workoutSet.order + 1,
+                        setNumber: displaySetNumber(for: workoutSet),
                         isPersonalRecord: isPersonalRecord(workoutSet),
                         onChanged: onDataChanged,
                         onToggleCompleted: { isNowCompleted in
@@ -90,6 +90,20 @@ struct WorkoutExerciseCard: View {
         }
         .padding(14)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func displaySetNumber(for workoutSet: WorkoutSet) -> Int? {
+        guard workoutSet.setType != .warmup else { return nil }
+        var count = 0
+        for item in sortedSets {
+            if item.setType != .warmup {
+                count += 1
+            }
+            if item.id == workoutSet.id {
+                return count
+            }
+        }
+        return count
     }
 
     private func isPersonalRecord(_ workoutSet: WorkoutSet) -> Bool {
