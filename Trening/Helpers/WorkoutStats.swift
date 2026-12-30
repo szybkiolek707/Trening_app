@@ -1,0 +1,106 @@
+import Foundation
+
+struct ExerciseHistoryEntry: Identifiable {
+    let id: UUID
+    let date: Date
+    let routineName: String
+    let bestWeightKg: Double
+    let bestReps: Int
+    let completedSetsCount: Int
+}
+
+enum WorkoutStats {
+    static func normalizeName(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    static func sessionDate(_ session: WorkoutSession) -> Date {
+        session.finishedAt ?? session.startedAt
+    }
+
+    static func sessionDurationSeconds(_ session: WorkoutSession) -> Int {
+        guard let finishedAt = session.finishedAt else {
+            return max(0, Int(Date.now.timeIntervalSince(session.startedAt)))
+        }
+        return max(0, Int(finishedAt.timeIntervalSince(session.startedAt)))
+    }
+
+    static func bestSet(in exercise: WorkoutExercise) -> WorkoutSet? {
+        let completedSets = exercise.sets.filter { $0.isCompleted }
+        let candidates = completedSets.isEmpty
+            ? exercise.sets.filter { $0.reps > 0 || $0.weightKg > 0 }
+            : completedSets
+
+        return candidates.max { lhs, rhs in
+            if lhs.weightKg != rhs.weightKg {
+                return lhs.weightKg < rhs.weightKg
+            }
+            return lhs.reps < rhs.reps
+        }
+    }
+
+    static func uniqueExerciseNames(in sessions: [WorkoutSession]) -> [String] {
+        var namesByKey: [String: String] = [:]
+        for session in sessions where session.finishedAt != nil {
+            for exercise in session.exercises {
+                let trimmed = exercise.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else { continue }
+                let key = normalizeName(trimmed)
+                if namesByKey[key] == nil {
+                    namesByKey[key] = trimmed
+                }
+            }
+        }
+        return namesByKey.values.sorted {
+            $0.compare($1, options: [.caseInsensitive, .diacriticInsensitive], locale: Formatting.polishLocale) == .orderedAscending
+        }
+    }
+
+    static func history(for exerciseName: String, in sessions: [WorkoutSession]) -> [ExerciseHistoryEntry] {
+        let targetKey = normalizeName(exerciseName)
+        guard !targetKey.isEmpty else { return [] }
+
+        var entries: [ExerciseHistoryEntry] = []
+        for session in sessions where session.finishedAt != nil {
+            let matchingExercises = session.exercises.filter { normalizeName($0.name) == targetKey }
+            guard !matchingExercises.isEmpty else { continue }
+
+            let allBestSets = matchingExercises.compactMap { bestSet(in: $0) }
+            guard let topSet = allBestSets.max(by: { lhs, rhs in
+                if lhs.weightKg != rhs.weightKg {
+                    return lhs.weightKg < rhs.weightKg
+                }
+                return lhs.reps < rhs.reps
+            }) else {
+                continue
+            }
+
+            let completedCount = matchingExercises
+                .flatMap(\.sets)
+                .filter(\.isCompleted)
+                .count
+
+            entries.append(
+                ExerciseHistoryEntry(
+                    id: session.id,
+                    date: sessionDate(session),
+                    routineName: session.routineNameSnapshot,
+                    bestWeightKg: topSet.weightKg,
+                    bestReps: topSet.reps,
+                    completedSetsCount: completedCount
+                )
+            )
+        }
+
+        return entries.sorted { $0.date > $1.date }
+    }
+
+    static func lastResult(
+        for exerciseName: String,
+        in sessions: [WorkoutSession],
+        excludingSessionID: UUID? = nil
+    ) -> ExerciseHistoryEntry? {
+        let filtered = sessions.filter { $0.id != excludingSessionID }
+        return history(for: exerciseName, in: filtered).first
+    }
+}

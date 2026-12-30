@@ -23,7 +23,7 @@ struct TreningApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RoutinesListView()
+            MainTabView()
         }
         .modelContainer(modelContainer)
     }

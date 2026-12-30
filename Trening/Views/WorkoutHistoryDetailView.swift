@@ -1,0 +1,88 @@
+import SwiftData
+import SwiftUI
+
+struct WorkoutHistoryDetailView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+
+    let session: WorkoutSession
+
+    @State private var showDeleteConfirmation = false
+
+    private var sortedExercises: [WorkoutExercise] {
+        session.sortedExercises
+    }
+
+    var body: some View {
+        List {
+            Section("Podsumowanie") {
+                LabeledContent("Rutyna", value: session.routineNameSnapshot)
+                LabeledContent("Data", value: Formatting.dateTime(WorkoutStats.sessionDate(session)))
+                LabeledContent(
+                    "Czas trwania",
+                    value: Formatting.duration(from: WorkoutStats.sessionDurationSeconds(session))
+                )
+                LabeledContent("Ćwiczenia", value: Formatting.polishExerciseCount(sortedExercises.count))
+            }
+
+            if sortedExercises.isEmpty {
+                Section {
+                    Text("Brak zapisanych ćwiczeń w tym treningu.")
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                ForEach(sortedExercises) { exercise in
+                    Section(exercise.name) {
+                        let sets = exercise.sortedSets
+                        if sets.isEmpty {
+                            Text("Brak serii")
+                                .foregroundStyle(.secondary)
+                        } else {
+                            ForEach(sets) { workoutSet in
+                                HStack {
+                                    Text("Seria \(workoutSet.order + 1)")
+                                        .foregroundStyle(.secondary)
+
+                                    Spacer()
+
+                                    Text(Formatting.setSummary(weightKg: workoutSet.weightKg, reps: workoutSet.reps))
+                                        .font(.body.weight(.medium))
+                                        .monospacedDigit()
+
+                                    Image(systemName: workoutSet.isCompleted ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(workoutSet.isCompleted ? .green : .secondary)
+                                        .font(.subheadline)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle(session.routineNameSnapshot)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(role: .destructive) {
+                    showDeleteConfirmation = true
+                } label: {
+                    Label("Usuń trening", systemImage: "trash")
+                }
+            }
+        }
+        .confirmationDialog(
+            "Usunąć ten trening?",
+            isPresented: $showDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Usuń trening", role: .destructive) {
+                modelContext.delete(session)
+                try? modelContext.save()
+                dismiss()
+            }
+            Button("Anuluj", role: .cancel) {}
+        } message: {
+            Text("Trening z dnia \(Formatting.shortDate(WorkoutStats.sessionDate(session))) zostanie trwale usunięty.")
+        }
+    }
+}

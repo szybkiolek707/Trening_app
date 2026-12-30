@@ -1,6 +1,8 @@
 import Foundation
 
 enum Formatting {
+    static let polishLocale = Locale(identifier: "pl_PL")
+
     static func duration(from seconds: Int) -> String {
         let clamped = max(0, seconds)
         let hours = clamped / 3600
@@ -37,6 +39,39 @@ enum Formatting {
         return value
     }
 
+    static func setSummary(weightKg: Double, reps: Int) -> String {
+        "\(weightText(weightKg)) kg × \(reps)"
+    }
+
+    static func shortDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = polishLocale
+        formatter.dateFormat = "d MMM yyyy"
+        return formatter.string(from: date)
+    }
+
+    static func dayAndMonth(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = polishLocale
+        formatter.dateFormat = "d MMM"
+        return formatter.string(from: date)
+    }
+
+    static func dateTime(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = polishLocale
+        formatter.dateFormat = "d MMM yyyy, HH:mm"
+        return formatter.string(from: date)
+    }
+
+    static func monthYear(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = polishLocale
+        formatter.dateFormat = "LLLL yyyy"
+        let text = formatter.string(from: date)
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
     static func polishExerciseCount(_ count: Int) -> String {
         switch count {
         case 1:
@@ -53,6 +88,25 @@ enum Formatting {
                 return "\(count) ćwiczenia"
             }
             return "\(count) ćwiczeń"
+        }
+    }
+
+    static func polishSetCount(_ count: Int) -> String {
+        switch count {
+        case 1:
+            return "1 seria"
+        case 2, 3, 4:
+            return "\(count) serie"
+        default:
+            let lastTwo = count % 100
+            let last = count % 10
+            if (12...14).contains(lastTwo) {
+                return "\(count) serii"
+            }
+            if (2...4).contains(last) {
+                return "\(count) serie"
+            }
+            return "\(count) serii"
         }
     }
 }

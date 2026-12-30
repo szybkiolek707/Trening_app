@@ -8,6 +8,13 @@ struct ActiveWorkoutView: View {
 
     @Bindable var session: WorkoutSession
 
+    @Query(
+        filter: #Predicate<WorkoutSession> { $0.finishedAt != nil },
+        sort: \WorkoutSession.finishedAt,
+        order: .reverse
+    )
+    private var completedSessions: [WorkoutSession]
+
     @State private var showFinishConfirmation = false
     @State private var showDiscardConfirmation = false
 
@@ -32,6 +39,7 @@ struct ActiveWorkoutView: View {
                         ForEach(sortedExercises) { exercise in
                             WorkoutExerciseCard(
                                 exercise: exercise,
+                                lastResultText: lastResultText(for: exercise.name),
                                 onDataChanged: saveSession,
                                 onSetCompleted: {
                                     startRestTimer(seconds: exercise.defaultRestSeconds)
@@ -152,6 +160,18 @@ struct ActiveWorkoutView: View {
         }
         .padding(14)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func lastResultText(for exerciseName: String) -> String? {
+        guard let entry = WorkoutStats.lastResult(
+            for: exerciseName,
+            in: completedSessions,
+            excludingSessionID: session.id
+        ) else {
+            return nil
+        }
+        let summary = Formatting.setSummary(weightKg: entry.bestWeightKg, reps: entry.bestReps)
+        return "Ostatnio: \(summary) (\(Formatting.dayAndMonth(entry.date)))"
     }
 
     private func startRestTimer(seconds: Int) {

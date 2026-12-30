@@ -5,6 +5,7 @@ struct WorkoutExerciseCard: View {
     @Environment(\.modelContext) private var modelContext
 
     let exercise: WorkoutExercise
+    var lastResultText: String? = nil
     let onDataChanged: () -> Void
     let onSetCompleted: () -> Void
 
@@ -14,14 +15,23 @@ struct WorkoutExerciseCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(exercise.name)
-                    .font(.headline)
-                Spacer()
-                Text("Przerwa \(Formatting.duration(from: exercise.defaultRestSeconds))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(exercise.name)
+                        .font(.headline)
+                    Spacer()
+                    Text("Przerwa \(Formatting.duration(from: exercise.defaultRestSeconds))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+
+                if let lastResultText {
+                    Text(lastResultText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
             }
 
             if !sortedSets.isEmpty {
