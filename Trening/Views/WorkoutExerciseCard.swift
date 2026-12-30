@@ -1,0 +1,97 @@
+import SwiftData
+import SwiftUI
+
+struct WorkoutExerciseCard: View {
+    @Environment(\.modelContext) private var modelContext
+
+    let exercise: WorkoutExercise
+    let onDataChanged: () -> Void
+    let onSetCompleted: () -> Void
+
+    private var sortedSets: [WorkoutSet] {
+        exercise.sortedSets
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(exercise.name)
+                    .font(.headline)
+                Spacer()
+                Text("Przerwa \(Formatting.duration(from: exercise.defaultRestSeconds))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+
+            if !sortedSets.isEmpty {
+                HStack(spacing: 8) {
+                    Text("#")
+                        .frame(width: 24, alignment: .center)
+                    Text("Ciężar (kg)")
+                        .frame(maxWidth: .infinity, alignment: .center)
+                    Text("Powt.")
+                        .frame(maxWidth: .infinity, alignment: .center)
+                    Text("OK")
+                        .frame(width: 40, alignment: .center)
+                    Spacer()
+                        .frame(width: 28)
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+                ForEach(sortedSets) { workoutSet in
+                    WorkoutSetRow(
+                        workoutSet: workoutSet,
+                        setNumber: workoutSet.order + 1,
+                        onChanged: onDataChanged,
+                        onToggleCompleted: { isNowCompleted in
+                            onDataChanged()
+                            if isNowCompleted {
+                                onSetCompleted()
+                            }
+                        },
+                        onDelete: {
+                            deleteSet(workoutSet)
+                        }
+                    )
+                }
+            }
+
+            Button {
+                addSet()
+            } label: {
+                Label("Dodaj serię", systemImage: "plus")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+            }
+            .buttonStyle(.bordered)
+            .tint(.accentColor)
+        }
+        .padding(14)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func addSet() {
+        let lastSet = sortedSets.last
+        let nextOrder = (sortedSets.map(\.order).max() ?? -1) + 1
+        let newSet = WorkoutSet(
+            order: nextOrder,
+            reps: lastSet?.reps ?? 10,
+            weightKg: lastSet?.weightKg ?? 0,
+            isCompleted: false,
+            workoutExercise: exercise
+        )
+        modelContext.insert(newSet)
+        onDataChanged()
+    }
+
+    private func deleteSet(_ workoutSet: WorkoutSet) {
+        modelContext.delete(workoutSet)
+        for (index, item) in exercise.sortedSets.enumerated() {
+            item.order = index
+        }
+        onDataChanged()
+    }
+}

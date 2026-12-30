@@ -1,0 +1,177 @@
+import SwiftData
+import SwiftUI
+
+struct RoutineDetailView: View {
+    @Environment(\.modelContext) private var modelContext
+
+    @Bindable var routine: Routine
+    let onStartWorkout: () -> Void
+
+    @State private var isPresentingAddExercise = false
+    @State private var exerciseToEdit: RoutineExercise?
+    @State private var isPresentingRenameRoutine = false
+
+    private var sortedExercises: [RoutineExercise] {
+        routine.sortedExercises
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Button {
+                    onStartWorkout()
+                } label: {
+                    HStack {
+                        Spacer()
+                        Label("Rozpocznij trening", systemImage: "play.fill")
+                            .font(.headline)
+                        Spacer()
+                    }
+                    .padding(.vertical, 8)
+                }
+                .buttonStyle(.borderedProminent)
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                .listRowBackground(Color.clear)
+            }
+
+            Section {
+                if sortedExercises.isEmpty {
+                    Text("Brak ćwiczeń. Dodaj pierwsze ćwiczenie przyciskiem „+” u góry.")
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 8)
+                } else {
+                    ForEach(sortedExercises) { exercise in
+                        Button {
+                            exerciseToEdit = exercise
+                        } label: {
+                            HStack(spacing: 12) {
+                                Text("\(exercise.order + 1)")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 24)
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(exercise.name)
+                                        .font(.body.weight(.medium))
+                                        .foregroundStyle(.primary)
+                                    Text("Przerwa: \(Formatting.duration(from: exercise.defaultRestSeconds))")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .monospacedDigit()
+                                }
+
+                                Spacer()
+                            }
+                            .padding(.vertical, 2)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .onDelete(perform: deleteExercises)
+                    .onMove(perform: moveExercises)
+                }
+            } header: {
+                Text("Ćwiczenia")
+            } footer: {
+                if !sortedExercises.isEmpty {
+                    Text("Użyj przycisku „Edytuj”, aby zmienić kolejność ćwiczeń.")
+                }
+            }
+        }
+        .navigationTitle(routine.name)
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                EditButton()
+                Menu {
+                    Button {
+                        isPresentingAddExercise = true
+                    } label: {
+                        Label("Dodaj ćwiczenie", systemImage: "plus")
+                    }
+                    Button {
+                        isPresentingRenameRoutine = true
+                    } label: {
+                        Label("Zmień nazwę rutyny", systemImage: "pencil")
+                    }
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                }
+                .accessibilityLabel("Opcje rutyny")
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button {
+                isPresentingAddExercise = true
+            } label: {
+                Label("Dodaj ćwiczenie", systemImage: "plus")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+            }
+            .buttonStyle(.bordered)
+            .background(.ultraThinMaterial)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+        }
+        .sheet(isPresented: $isPresentingAddExercise) {
+            ExerciseEditorSheet(mode: .create) { name, restSeconds in
+                addExercise(name: name, defaultRestSeconds: restSeconds)
+            }
+        }
+        .sheet(item: $exerciseToEdit) { exercise in
+            ExerciseEditorSheet(
+                mode: .edit(initialName: exercise.name, initialRestSeconds: exercise.defaultRestSeconds)
+            ) { name, restSeconds in
+                exercise.name = name
+                exercise.defaultRestSeconds = restSeconds
+                routine.updatedAt = .now
+                try? modelContext.save()
+            }
+        }
+        .sheet(isPresented: $isPresentingRenameRoutine) {
+            RoutineEditorSheet(mode: .edit(initialName: routine.name)) { newName in
+                routine.name = newName
+                routine.updatedAt = .now
+                try? modelContext.save()
+            }
+        }
+    }
+
+    private func addExercise(name: String, defaultRestSeconds: Int) {
+        let nextOrder = (routine.exercises.map(\.order).max() ?? -1) + 1
+        let exercise = RoutineExercise(
+            name: name,
+            order: nextOrder,
+            defaultRestSeconds: defaultRestSeconds,
+            routine: routine
+        )
+        modelContext.insert(exercise)
+        routine.updatedAt = .now
+        try? modelContext.save()
+    }
+
+    private func deleteExercises(at offsets: IndexSet) {
+        let current = sortedExercises
+        for index in offsets {
+            modelContext.delete(current[index])
+        }
+        reindexExercises()
+        routine.updatedAt = .now
+        try? modelContext.save()
+    }
+
+    private func moveExercises(from source: IndexSet, to destination: Int) {
+        var current = sortedExercises
+        current.move(fromOffsets: source, toOffset: destination)
+        for (index, exercise) in current.enumerated() {
+            exercise.order = index
+        }
+        routine.updatedAt = .now
+        try? modelContext.save()
+    }
+
+    private func reindexExercises() {
+        for (index, exercise) in sortedExercises.enumerated() {
+            exercise.order = index
+        }
+    }
+}
