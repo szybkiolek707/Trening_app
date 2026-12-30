@@ -11,7 +11,10 @@ struct TreningApp: App {
             RoutineExercise.self,
             WorkoutSession.self,
             WorkoutExercise.self,
-            WorkoutSet.self
+            WorkoutSet.self,
+            ExerciseDefinition.self,
+            BodyWeightEntry.self,
+            OtherActivity.self
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         do {
@@ -19,6 +22,8 @@ struct TreningApp: App {
         } catch {
             fatalError("Nie udało się utworzyć bazy danych SwiftData: \(error)")
         }
+
+        ExerciseLibrarySeed.seedIfNeeded(in: modelContainer.mainContext)
     }
 
     var body: some Scene {

@@ -33,19 +33,25 @@ struct WorkoutSetRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Group {
-                if isPersonalRecord {
-                    Image(systemName: "medal.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(.orange)
-                        .accessibilityLabel("Seria \(setNumber), nowy rekord")
-                } else {
-                    Text("\(setNumber)")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(workoutSet.isCompleted ? .green : .secondary)
+            Menu {
+                ForEach(SetType.allCases) { type in
+                    Button {
+                        workoutSet.setType = type
+                        onChanged()
+                    } label: {
+                        if workoutSet.setType == type {
+                            Label(type.displayName, systemImage: "checkmark")
+                        } else {
+                            Text(type.displayName)
+                        }
+                    }
                 }
+            } label: {
+                setTypeBadge
+                    .frame(width: 28, height: 32)
             }
-            .frame(width: 24, alignment: .center)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Typ serii \(setNumber): \(workoutSet.setType.displayName)")
 
             TextField("0", text: $weightText)
                 .keyboardType(.decimalPad)
@@ -109,7 +115,44 @@ struct WorkoutSetRow: View {
         .padding(.vertical, 2)
     }
 
+    @ViewBuilder
+    private var setTypeBadge: some View {
+        switch workoutSet.setType {
+        case .warmup:
+            Text("R")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.orange)
+                .frame(width: 26, height: 26)
+                .background(Color.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: 6))
+        case .failure:
+            if isPersonalRecord {
+                Image(systemName: "medal.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(.orange)
+            } else {
+                Text("U")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.red)
+                    .frame(width: 26, height: 26)
+                    .background(Color.red.opacity(0.16), in: RoundedRectangle(cornerRadius: 6))
+            }
+        case .normal:
+            if isPersonalRecord {
+                Image(systemName: "medal.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(.orange)
+            } else {
+                Text("\(setNumber)")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(workoutSet.isCompleted ? .green : .secondary)
+            }
+        }
+    }
+
     private var fieldBackground: Color {
-        workoutSet.isCompleted ? Color.green.opacity(0.14) : Color(.tertiarySystemGroupedBackground)
+        if workoutSet.isCompleted {
+            return workoutSet.setType == .warmup ? Color.orange.opacity(0.12) : Color.green.opacity(0.14)
+        }
+        return Color(.tertiarySystemGroupedBackground)
     }
 }

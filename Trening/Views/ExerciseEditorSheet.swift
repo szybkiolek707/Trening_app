@@ -3,11 +3,16 @@ import SwiftUI
 struct ExerciseEditorSheet: View {
     enum Mode {
         case create
-        case edit(initialName: String, initialRestSeconds: Int)
+        case edit(
+            initialName: String,
+            initialRestSeconds: Int,
+            initialEquipment: EquipmentType,
+            initialMuscleGroup: MuscleGroup
+        )
 
         var title: String {
             switch self {
-            case .create: return "Nowe ćwiczenie"
+            case .create: return "Własne ćwiczenie"
             case .edit: return "Edytuj ćwiczenie"
             }
         }
@@ -21,25 +26,31 @@ struct ExerciseEditorSheet: View {
     }
 
     let mode: Mode
-    let onSave: (String, Int) -> Void
+    let onSave: (String, Int, EquipmentType, MuscleGroup) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
     @State private var restSeconds: Int
+    @State private var equipment: EquipmentType
+    @State private var muscleGroup: MuscleGroup
     @FocusState private var isNameFocused: Bool
 
     private let restPresets = [45, 60, 90, 120, 150, 180]
 
-    init(mode: Mode, onSave: @escaping (String, Int) -> Void) {
+    init(mode: Mode, onSave: @escaping (String, Int, EquipmentType, MuscleGroup) -> Void) {
         self.mode = mode
         self.onSave = onSave
         switch mode {
         case .create:
             _name = State(initialValue: "")
             _restSeconds = State(initialValue: 90)
-        case .edit(let initialName, let initialRestSeconds):
+            _equipment = State(initialValue: .barbell)
+            _muscleGroup = State(initialValue: .other)
+        case .edit(let initialName, let initialRestSeconds, let initialEquipment, let initialMuscleGroup):
             _name = State(initialValue: initialName)
             _restSeconds = State(initialValue: initialRestSeconds)
+            _equipment = State(initialValue: initialEquipment)
+            _muscleGroup = State(initialValue: initialMuscleGroup)
         }
     }
 
@@ -55,6 +66,26 @@ struct ExerciseEditorSheet: View {
                         .focused($isNameFocused)
                         .submitLabel(.done)
                         .onSubmit(saveIfValid)
+                }
+
+                Section {
+                    Picker("Sprzęt", selection: $equipment) {
+                        ForEach(EquipmentType.allCases) { item in
+                            Text(item.displayName).tag(item)
+                        }
+                    }
+
+                    Picker("Grupa mięśniowa", selection: $muscleGroup) {
+                        ForEach(MuscleGroup.allCases) { group in
+                            Text(group.displayName).tag(group)
+                        }
+                    }
+                } header: {
+                    Text("Szczegóły")
+                } footer: {
+                    if equipment == .dumbbell {
+                        Text("Dla ćwiczeń z hantlami ciężar wpisujesz w kg na jedną hantlę.")
+                    }
                 }
 
                 Section("Domyślna przerwa") {
@@ -102,14 +133,16 @@ struct ExerciseEditorSheet: View {
                 }
             }
             .onAppear {
-                isNameFocused = true
+                if case .create = mode {
+                    isNameFocused = true
+                }
             }
         }
     }
 
     private func saveIfValid() {
         guard !trimmedName.isEmpty else { return }
-        onSave(trimmedName, restSeconds)
+        onSave(trimmedName, restSeconds, equipment, muscleGroup)
         dismiss()
     }
 }

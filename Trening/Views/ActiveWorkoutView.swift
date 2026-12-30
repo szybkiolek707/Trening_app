@@ -41,6 +41,7 @@ struct ActiveWorkoutView: View {
                             WorkoutExerciseCard(
                                 exercise: exercise,
                                 lastResultText: lastResultText(for: exercise.name),
+                                lastSetSuggestion: lastSetSuggestion(for: exercise.name),
                                 historicalRecords: historicalRecords(for: exercise.name),
                                 onDataChanged: saveSession,
                                 onSetCompleted: {
@@ -196,10 +197,20 @@ struct ActiveWorkoutView: View {
         return "Ostatnio: \(summary) (\(Formatting.dayAndMonth(entry.date)))"
     }
 
+    private func lastSetSuggestion(for exerciseName: String) -> (weightKg: Double, reps: Int)? {
+        WorkoutStats.lastSetSuggestion(
+            for: exerciseName,
+            in: completedSessions,
+            excludingSessionID: session.id
+        )
+    }
+
     private func startRestTimer(seconds: Int) {
         let duration = max(15, seconds)
+        let endDate = Date.now.addingTimeInterval(TimeInterval(duration))
         session.restDurationSeconds = duration
-        session.restEndDate = Date.now.addingTimeInterval(TimeInterval(duration))
+        session.restEndDate = endDate
+        NotificationManager.requestAuthorizationAndScheduleRest(endDate: endDate)
         saveSession()
     }
 
@@ -213,14 +224,17 @@ struct ActiveWorkoutView: View {
         let updated = currentEnd.addingTimeInterval(TimeInterval(delta))
         if updated <= .now {
             session.restEndDate = nil
+            NotificationManager.cancelRestNotification()
         } else {
             session.restEndDate = updated
+            NotificationManager.requestAuthorizationAndScheduleRest(endDate: updated)
         }
         saveSession()
     }
 
     private func stopRestTimer() {
         session.restEndDate = nil
+        NotificationManager.cancelRestNotification()
         saveSession()
     }
 
@@ -232,11 +246,13 @@ struct ActiveWorkoutView: View {
     private func finishWorkout() {
         session.finishedAt = .now
         session.restEndDate = nil
+        NotificationManager.cancelRestNotification()
         saveSession()
         dismiss()
     }
 
     private func discardWorkout() {
+        NotificationManager.cancelRestNotification()
         modelContext.delete(session)
         try? modelContext.save()
         dismiss()

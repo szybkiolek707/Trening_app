@@ -54,10 +54,18 @@ struct RoutineDetailView: View {
                                     Text(exercise.name)
                                         .font(.body.weight(.medium))
                                         .foregroundStyle(.primary)
-                                    Text("Przerwa: \(Formatting.duration(from: exercise.defaultRestSeconds))")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .monospacedDigit()
+                                    HStack(spacing: 6) {
+                                        Text("Przerwa: \(Formatting.duration(from: exercise.defaultRestSeconds))")
+                                            .monospacedDigit()
+                                        if exercise.equipment != .other {
+                                            Text("• \(exercise.equipment.displayName)")
+                                        }
+                                        if exercise.equipment == .dumbbell {
+                                            Text("(kg/szt.)")
+                                        }
+                                    }
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                                 }
 
                                 Spacer()
@@ -113,16 +121,23 @@ struct RoutineDetailView: View {
             .padding(.bottom, 8)
         }
         .sheet(isPresented: $isPresentingAddExercise) {
-            ExerciseEditorSheet(mode: .create) { name, restSeconds in
-                addExercise(name: name, defaultRestSeconds: restSeconds)
+            ExercisePickerSheet { definition, restSeconds in
+                addExercise(from: definition, defaultRestSeconds: restSeconds)
             }
         }
         .sheet(item: $exerciseToEdit) { exercise in
             ExerciseEditorSheet(
-                mode: .edit(initialName: exercise.name, initialRestSeconds: exercise.defaultRestSeconds)
-            ) { name, restSeconds in
+                mode: .edit(
+                    initialName: exercise.name,
+                    initialRestSeconds: exercise.defaultRestSeconds,
+                    initialEquipment: exercise.equipment,
+                    initialMuscleGroup: exercise.muscleGroup
+                )
+            ) { name, restSeconds, equipment, muscleGroup in
                 exercise.name = name
                 exercise.defaultRestSeconds = restSeconds
+                exercise.equipment = equipment
+                exercise.muscleGroup = muscleGroup
                 routine.updatedAt = .now
                 try? modelContext.save()
             }
@@ -136,12 +151,15 @@ struct RoutineDetailView: View {
         }
     }
 
-    private func addExercise(name: String, defaultRestSeconds: Int) {
+    private func addExercise(from definition: ExerciseDefinition, defaultRestSeconds: Int) {
         let nextOrder = (routine.exercises.map(\.order).max() ?? -1) + 1
         let exercise = RoutineExercise(
-            name: name,
+            name: definition.name,
             order: nextOrder,
             defaultRestSeconds: defaultRestSeconds,
+            equipment: definition.equipment,
+            muscleGroup: definition.muscleGroup,
+            exerciseDefinitionID: definition.id,
             routine: routine
         )
         modelContext.insert(exercise)

@@ -27,6 +27,11 @@ struct MainTabView: View {
                 .tabItem {
                     Label("Talerze", systemImage: "scalemass")
                 }
+
+            BodyWeightView()
+                .tabItem {
+                    Label("Waga", systemImage: "chart.line.uptrend.xyaxis")
+                }
         }
     }
 }

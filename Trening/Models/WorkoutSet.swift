@@ -9,6 +9,7 @@ final class WorkoutSet {
     var weightKg: Double
     var isCompleted: Bool
     var completedAt: Date?
+    var setTypeRaw: String = SetType.normal.rawValue
     var workoutExercise: WorkoutExercise?
 
     init(
@@ -16,6 +17,7 @@ final class WorkoutSet {
         reps: Int = 10,
         weightKg: Double = 0,
         isCompleted: Bool = false,
+        setType: SetType = .normal,
         workoutExercise: WorkoutExercise? = nil
     ) {
         self.id = UUID()
@@ -24,6 +26,12 @@ final class WorkoutSet {
         self.weightKg = weightKg
         self.isCompleted = isCompleted
         self.completedAt = isCompleted ? .now : nil
+        self.setTypeRaw = setType.rawValue
         self.workoutExercise = workoutExercise
+    }
+
+    var setType: SetType {
+        get { SetType(rawValue: setTypeRaw) ?? .normal }
+        set { setTypeRaw = newValue.rawValue }
     }
 }

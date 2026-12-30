@@ -110,9 +110,10 @@ enum ExerciseRecordsCalculator {
             }
 
             for exercise in matchingExercises {
-                let completedSets = exercise.sets.filter { $0.isCompleted && $0.weightKg > 0 && $0.reps > 0 }
+                let workingSets = exercise.sets.filter { $0.setType.countsTowardStats }
+                let completedSets = workingSets.filter { $0.isCompleted && $0.weightKg > 0 && $0.reps > 0 }
                 let candidateSets = completedSets.isEmpty
-                    ? exercise.sets.filter { $0.weightKg > 0 && $0.reps > 0 }
+                    ? workingSets.filter { $0.weightKg > 0 && $0.reps > 0 }
                     : completedSets
 
                 for workoutSet in candidateSets {

@@ -6,6 +6,7 @@ struct WorkoutExerciseCard: View {
 
     let exercise: WorkoutExercise
     var lastResultText: String? = nil
+    var lastSetSuggestion: (weightKg: Double, reps: Int)? = nil
     var historicalRecords: ExerciseRecords? = nil
     let onDataChanged: () -> Void
     let onSetCompleted: () -> Void
@@ -27,6 +28,12 @@ struct WorkoutExerciseCard: View {
                         .monospacedDigit()
                 }
 
+                if exercise.isDumbbell {
+                    Label("Hantle • ciężar na 1 hantlę (kg)", systemImage: "dumbbell")
+                        .font(.caption)
+                        .foregroundStyle(Color.accentColor)
+                }
+
                 if let lastResultText {
                     Text(lastResultText)
                         .font(.caption)
@@ -38,8 +45,8 @@ struct WorkoutExerciseCard: View {
             if !sortedSets.isEmpty {
                 HStack(spacing: 8) {
                     Text("#")
-                        .frame(width: 24, alignment: .center)
-                    Text("Ciężar (kg)")
+                        .frame(width: 28, alignment: .center)
+                    Text(exercise.isDumbbell ? "kg / 1 hantlę" : "Ciężar (kg)")
                         .frame(maxWidth: .infinity, alignment: .center)
                     Text("Powt.")
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -86,18 +93,24 @@ struct WorkoutExerciseCard: View {
     }
 
     private func isPersonalRecord(_ workoutSet: WorkoutSet) -> Bool {
-        guard workoutSet.isCompleted, let historicalRecords else { return false }
+        guard workoutSet.isCompleted,
+              workoutSet.setType.countsTowardStats,
+              let historicalRecords
+        else { return false }
         return historicalRecords.breaksRecord(weightKg: workoutSet.weightKg, reps: workoutSet.reps)
     }
 
     private func addSet() {
         let lastSet = sortedSets.last
+        let suggestedWeight = lastSet?.weightKg ?? lastSetSuggestion?.weightKg ?? 0
+        let suggestedReps = lastSet?.reps ?? lastSetSuggestion?.reps ?? 10
         let nextOrder = (sortedSets.map(\.order).max() ?? -1) + 1
         let newSet = WorkoutSet(
             order: nextOrder,
-            reps: lastSet?.reps ?? 10,
-            weightKg: lastSet?.weightKg ?? 0,
+            reps: suggestedReps,
+            weightKg: suggestedWeight,
             isCompleted: false,
+            setType: .normal,
             workoutExercise: exercise
         )
         modelContext.insert(newSet)

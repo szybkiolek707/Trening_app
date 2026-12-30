@@ -27,9 +27,10 @@ enum WorkoutStats {
     }
 
     static func bestSet(in exercise: WorkoutExercise) -> WorkoutSet? {
-        let completedSets = exercise.sets.filter { $0.isCompleted }
+        let workingSets = exercise.sets.filter { $0.setType.countsTowardStats }
+        let completedSets = workingSets.filter { $0.isCompleted }
         let candidates = completedSets.isEmpty
-            ? exercise.sets.filter { $0.reps > 0 || $0.weightKg > 0 }
+            ? workingSets.filter { $0.reps > 0 || $0.weightKg > 0 }
             : completedSets
 
         return candidates.max { lhs, rhs in
@@ -38,6 +39,33 @@ enum WorkoutStats {
             }
             return lhs.reps < rhs.reps
         }
+    }
+
+    static func lastSetSuggestion(
+        for exerciseName: String,
+        in sessions: [WorkoutSession],
+        excludingSessionID: UUID? = nil
+    ) -> (weightKg: Double, reps: Int)? {
+        let targetKey = normalizeName(exerciseName)
+        guard !targetKey.isEmpty else { return nil }
+
+        let sortedSessions = sessions
+            .filter { $0.finishedAt != nil && $0.id != excludingSessionID }
+            .sorted { sessionDate($0) > sessionDate($1) }
+
+        for session in sortedSessions {
+            let matchingExercises = session.exercises.filter { normalizeName($0.name) == targetKey }
+            guard let exercise = matchingExercises.first else { continue }
+            let workingSets = exercise.sortedSets.filter { $0.setType.countsTowardStats }
+            if let lastCompleted = workingSets.last(where: { $0.isCompleted && ($0.weightKg > 0 || $0.reps > 0) }) {
+                return (lastCompleted.weightKg, lastCompleted.reps)
+            }
+            if let lastWorking = workingSets.last(where: { $0.weightKg > 0 || $0.reps > 0 }) {
+                return (lastWorking.weightKg, lastWorking.reps)
+            }
+        }
+
+        return nil
     }
 
     static func uniqueExerciseNames(in sessions: [WorkoutSession]) -> [String] {
@@ -76,7 +104,7 @@ enum WorkoutStats {
                 continue
             }
 
-            let allSets = matchingExercises.flatMap(\.sets)
+            let allSets = matchingExercises.flatMap(\.sets).filter { $0.setType.countsTowardStats }
             let completedSets = allSets.filter(\.isCompleted)
             let completedCount = completedSets.count
             let volumeSourceSets = completedSets.isEmpty

@@ -32,7 +32,7 @@ struct WorkoutHistoryDetailView: View {
                 }
             } else {
                 ForEach(sortedExercises) { exercise in
-                    Section(exercise.name) {
+                    Section {
                         let sets = exercise.sortedSets
                         if sets.isEmpty {
                             Text("Brak serii")
@@ -42,6 +42,18 @@ struct WorkoutHistoryDetailView: View {
                                 HStack {
                                     Text("Seria \(workoutSet.order + 1)")
                                         .foregroundStyle(.secondary)
+
+                                    if workoutSet.setType != .normal {
+                                        Text(workoutSet.setType.displayName)
+                                            .font(.caption2.weight(.semibold))
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(
+                                                (workoutSet.setType == .warmup ? Color.orange : Color.red).opacity(0.16),
+                                                in: Capsule()
+                                            )
+                                            .foregroundStyle(workoutSet.setType == .warmup ? .orange : .red)
+                                    }
 
                                     Spacer()
 
@@ -53,6 +65,16 @@ struct WorkoutHistoryDetailView: View {
                                         .foregroundStyle(workoutSet.isCompleted ? .green : .secondary)
                                         .font(.subheadline)
                                 }
+                            }
+                        }
+                    } header: {
+                        HStack {
+                            Text(exercise.name)
+                            if exercise.isDumbbell {
+                                Spacer()
+                                Text("kg/1 hantlę")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
                             }
                         }
                     }

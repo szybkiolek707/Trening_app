@@ -5,6 +5,7 @@ struct CalendarDayCell: View {
     let isSelected: Bool
     let isToday: Bool
     let hasWorkout: Bool
+    var hasOtherActivity: Bool = false
     let onTap: () -> Void
 
     var body: some View {
@@ -15,10 +16,19 @@ struct CalendarDayCell: View {
                     .foregroundStyle(textColor)
                     .monospacedDigit()
 
-                Circle()
-                    .fill(dotColor)
-                    .frame(width: 5, height: 5)
-                    .opacity(hasWorkout ? 1 : 0)
+                HStack(spacing: 3) {
+                    if hasWorkout {
+                        Circle()
+                            .fill(workoutDotColor)
+                            .frame(width: 5, height: 5)
+                    }
+                    if hasOtherActivity {
+                        Circle()
+                            .fill(otherDotColor)
+                            .frame(width: 5, height: 5)
+                    }
+                }
+                .frame(height: 5)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 44)
@@ -37,8 +47,12 @@ struct CalendarDayCell: View {
         return .primary
     }
 
-    private var dotColor: Color {
+    private var workoutDotColor: Color {
         isSelected ? .white : .accentColor
+    }
+
+    private var otherDotColor: Color {
+        isSelected ? .yellow : .orange
     }
 
     @ViewBuilder

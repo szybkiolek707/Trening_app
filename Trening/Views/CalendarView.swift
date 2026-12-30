@@ -11,8 +11,13 @@ struct CalendarView: View {
     )
     private var completedSessions: [WorkoutSession]
 
+    @Query(sort: \OtherActivity.date, order: .reverse)
+    private var otherActivities: [OtherActivity]
+
     @State private var displayedMonth: Date = CalendarView.startOfMonth(for: .now)
     @State private var selectedDate: Date = CalendarView.polishCalendar.startOfDay(for: .now)
+    @State private var isPresentingAddActivity = false
+    @State private var activityToEdit: OtherActivity?
 
     private static let polishCalendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
@@ -34,8 +39,18 @@ struct CalendarView: View {
         }
     }
 
+    private var activitiesByDay: [Date: [OtherActivity]] {
+        Dictionary(grouping: otherActivities) { activity in
+            calendar.startOfDay(for: activity.date)
+        }
+    }
+
     private var selectedDaySessions: [WorkoutSession] {
         sessionsByDay[calendar.startOfDay(for: selectedDate)] ?? []
+    }
+
+    private var selectedDayActivities: [OtherActivity] {
+        activitiesByDay[calendar.startOfDay(for: selectedDate)] ?? []
     }
 
     private var monthDays: [Date?] {
@@ -86,7 +101,8 @@ struct CalendarView: View {
                                         dayNumber: calendar.component(.day, from: date),
                                         isSelected: calendar.isDate(date, inSameDayAs: selectedDate),
                                         isToday: calendar.isDateInToday(date),
-                                        hasWorkout: sessionsByDay[dayKey] != nil
+                                        hasWorkout: sessionsByDay[dayKey] != nil,
+                                        hasOtherActivity: activitiesByDay[dayKey] != nil
                                     ) {
                                         selectedDate = dayKey
                                     }
@@ -96,13 +112,27 @@ struct CalendarView: View {
                                 }
                             }
                         }
+                        HStack(spacing: 14) {
+                            HStack(spacing: 5) {
+                                Circle().fill(Color.accentColor).frame(width: 7, height: 7)
+                                Text("Siłowy")
+                            }
+                            HStack(spacing: 5) {
+                                Circle().fill(Color.orange).frame(width: 7, height: 7)
+                                Text("Inny sport")
+                            }
+                            Spacer()
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 2)
                     }
                     .padding(.vertical, 6)
                 }
 
                 Section {
-                    if selectedDaySessions.isEmpty {
-                        Text("Brak treningów w wybranym dniu.")
+                    if selectedDaySessions.isEmpty && selectedDayActivities.isEmpty {
+                        Text("Brak treningów i aktywności w wybranym dniu.")
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(selectedDaySessions) { session in
@@ -120,6 +150,40 @@ struct CalendarView: View {
                                 }
                             }
                         }
+
+                        ForEach(selectedDayActivities) { activity in
+                            Button {
+                                activityToEdit = activity
+                            } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Label(activity.sportName, systemImage: "figure.run")
+                                            .font(.headline)
+                                            .foregroundStyle(.primary)
+                                        Spacer()
+                                        Text("\(activity.durationMinutes) min")
+                                            .font(.subheadline)
+                                            .foregroundStyle(.orange)
+                                            .monospacedDigit()
+                                    }
+                                    if !activity.note.isEmpty {
+                                        Text(activity.note)
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
+                            .buttonStyle(.plain)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    modelContext.delete(activity)
+                                    try? modelContext.save()
+                                } label: {
+                                    Label("Usuń", systemImage: "trash")
+                                }
+                            }
+                        }
                     }
                 } header: {
                     Text(Formatting.shortDate(selectedDate))
@@ -127,14 +191,40 @@ struct CalendarView: View {
             }
             .navigationTitle("Kalendarz")
             .toolbar {
-                if !isDisplayingCurrentMonth || !calendar.isDateInToday(selectedDate) {
-                    ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if !isDisplayingCurrentMonth || !calendar.isDateInToday(selectedDate) {
                         Button("Dziś") {
                             let today = calendar.startOfDay(for: .now)
                             selectedDate = today
                             displayedMonth = Self.startOfMonth(for: today)
                         }
                     }
+                    Button {
+                        isPresentingAddActivity = true
+                    } label: {
+                        Label("Dodaj aktywność", systemImage: "plus")
+                    }
+                }
+            }
+            .sheet(isPresented: $isPresentingAddActivity) {
+                OtherActivityEditorSheet(mode: .create(defaultDate: selectedDate)) { sportName, date, duration, note in
+                    let activity = OtherActivity(
+                        sportName: sportName,
+                        date: date,
+                        durationMinutes: duration,
+                        note: note
+                    )
+                    modelContext.insert(activity)
+                    try? modelContext.save()
+                }
+            }
+            .sheet(item: $activityToEdit) { activity in
+                OtherActivityEditorSheet(mode: .edit(activity: activity)) { sportName, date, duration, note in
+                    activity.sportName = sportName
+                    activity.date = date
+                    activity.durationMinutes = duration
+                    activity.note = note
+                    try? modelContext.save()
                 }
             }
         }

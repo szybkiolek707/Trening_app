@@ -8,6 +8,7 @@ final class WorkoutExercise {
     var order: Int
     var routineExerciseID: UUID?
     var defaultRestSeconds: Int
+    var equipmentRaw: String = EquipmentType.other.rawValue
     var session: WorkoutSession?
 
     @Relationship(deleteRule: .cascade, inverse: \WorkoutSet.workoutExercise)
@@ -18,6 +19,7 @@ final class WorkoutExercise {
         order: Int,
         routineExerciseID: UUID? = nil,
         defaultRestSeconds: Int = 90,
+        equipment: EquipmentType = .other,
         session: WorkoutSession? = nil
     ) {
         self.id = UUID()
@@ -25,7 +27,17 @@ final class WorkoutExercise {
         self.order = order
         self.routineExerciseID = routineExerciseID
         self.defaultRestSeconds = defaultRestSeconds
+        self.equipmentRaw = equipment.rawValue
         self.session = session
+    }
+
+    var equipment: EquipmentType {
+        get { EquipmentType(rawValue: equipmentRaw) ?? .other }
+        set { equipmentRaw = newValue.rawValue }
+    }
+
+    var isDumbbell: Bool {
+        equipment == .dumbbell
     }
 
     var sortedSets: [WorkoutSet] {

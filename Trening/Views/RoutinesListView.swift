@@ -14,6 +14,13 @@ struct RoutinesListView: View {
     )
     private var activeSessions: [WorkoutSession]
 
+    @Query(
+        filter: #Predicate<WorkoutSession> { $0.finishedAt != nil },
+        sort: \WorkoutSession.finishedAt,
+        order: .reverse
+    )
+    private var completedSessions: [WorkoutSession]
+
     @State private var isPresentingNewRoutine = false
     @State private var routineToEdit: Routine?
     @State private var activeSessionToOpen: WorkoutSession?
@@ -241,15 +248,21 @@ struct RoutinesListView: View {
                 order: index,
                 routineExerciseID: exercise.id,
                 defaultRestSeconds: exercise.defaultRestSeconds,
+                equipment: exercise.equipment,
                 session: session
             )
             modelContext.insert(workoutExercise)
 
+            let suggestion = WorkoutStats.lastSetSuggestion(
+                for: exercise.name,
+                in: completedSessions
+            )
             let firstSet = WorkoutSet(
                 order: 0,
-                reps: 10,
-                weightKg: 0,
+                reps: suggestion?.reps ?? 10,
+                weightKg: suggestion?.weightKg ?? 0,
                 isCompleted: false,
+                setType: .normal,
                 workoutExercise: workoutExercise
             )
             modelContext.insert(firstSet)
