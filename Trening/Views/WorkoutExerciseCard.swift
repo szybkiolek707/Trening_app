@@ -6,6 +6,7 @@ struct WorkoutExerciseCard: View {
 
     let exercise: WorkoutExercise
     var lastResultText: String? = nil
+    var historicalRecords: ExerciseRecords? = nil
     let onDataChanged: () -> Void
     let onSetCompleted: () -> Void
 
@@ -54,6 +55,7 @@ struct WorkoutExerciseCard: View {
                     WorkoutSetRow(
                         workoutSet: workoutSet,
                         setNumber: workoutSet.order + 1,
+                        isPersonalRecord: isPersonalRecord(workoutSet),
                         onChanged: onDataChanged,
                         onToggleCompleted: { isNowCompleted in
                             onDataChanged()
@@ -81,6 +83,11 @@ struct WorkoutExerciseCard: View {
         }
         .padding(14)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func isPersonalRecord(_ workoutSet: WorkoutSet) -> Bool {
+        guard workoutSet.isCompleted, let historicalRecords else { return false }
+        return historicalRecords.breaksRecord(weightKg: workoutSet.weightKg, reps: workoutSet.reps)
     }
 
     private func addSet() {

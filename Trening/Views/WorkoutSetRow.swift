@@ -5,6 +5,7 @@ struct WorkoutSetRow: View {
     @Bindable var workoutSet: WorkoutSet
 
     let setNumber: Int
+    var isPersonalRecord: Bool = false
     let onChanged: () -> Void
     let onToggleCompleted: (Bool) -> Void
     let onDelete: () -> Void
@@ -15,12 +16,14 @@ struct WorkoutSetRow: View {
     init(
         workoutSet: WorkoutSet,
         setNumber: Int,
+        isPersonalRecord: Bool = false,
         onChanged: @escaping () -> Void,
         onToggleCompleted: @escaping (Bool) -> Void,
         onDelete: @escaping () -> Void
     ) {
         self.workoutSet = workoutSet
         self.setNumber = setNumber
+        self.isPersonalRecord = isPersonalRecord
         self.onChanged = onChanged
         self.onToggleCompleted = onToggleCompleted
         self.onDelete = onDelete
@@ -30,10 +33,19 @@ struct WorkoutSetRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text("\(setNumber)")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(workoutSet.isCompleted ? .green : .secondary)
-                .frame(width: 24, alignment: .center)
+            Group {
+                if isPersonalRecord {
+                    Image(systemName: "medal.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.orange)
+                        .accessibilityLabel("Seria \(setNumber), nowy rekord")
+                } else {
+                    Text("\(setNumber)")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(workoutSet.isCompleted ? .green : .secondary)
+                }
+            }
+            .frame(width: 24, alignment: .center)
 
             TextField("0", text: $weightText)
                 .keyboardType(.decimalPad)

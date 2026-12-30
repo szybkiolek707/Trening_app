@@ -17,6 +17,7 @@ struct ActiveWorkoutView: View {
 
     @State private var showFinishConfirmation = false
     @State private var showDiscardConfirmation = false
+    @State private var showPlateCalculator = false
 
     private var sortedExercises: [WorkoutExercise] {
         session.sortedExercises
@@ -40,6 +41,7 @@ struct ActiveWorkoutView: View {
                             WorkoutExerciseCard(
                                 exercise: exercise,
                                 lastResultText: lastResultText(for: exercise.name),
+                                historicalRecords: historicalRecords(for: exercise.name),
                                 onDataChanged: saveSession,
                                 onSetCompleted: {
                                     startRestTimer(seconds: exercise.defaultRestSeconds)
@@ -74,10 +76,19 @@ struct ActiveWorkoutView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Zakończ") {
-                        showFinishConfirmation = true
+                    HStack(spacing: 12) {
+                        Button {
+                            showPlateCalculator = true
+                        } label: {
+                            Image(systemName: "scalemass")
+                        }
+                        .accessibilityLabel("Kalkulator talerzy")
+
+                        Button("Zakończ") {
+                            showFinishConfirmation = true
+                        }
+                        .fontWeight(.semibold)
                     }
-                    .fontWeight(.semibold)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -130,6 +141,9 @@ struct ActiveWorkoutView: View {
             } message: {
                 Text("Wszystkie niezakończone serie z tej sesji zostaną usunięte.")
             }
+            .sheet(isPresented: $showPlateCalculator) {
+                PlateCalculatorView(isPresentedAsSheet: true)
+            }
         }
     }
 
@@ -160,6 +174,14 @@ struct ActiveWorkoutView: View {
         }
         .padding(14)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func historicalRecords(for exerciseName: String) -> ExerciseRecords {
+        ExerciseRecordsCalculator.records(
+            for: exerciseName,
+            in: completedSessions,
+            excludingSessionID: session.id
+        )
     }
 
     private func lastResultText(for exerciseName: String) -> String? {

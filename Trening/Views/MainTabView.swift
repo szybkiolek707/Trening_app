@@ -22,6 +22,11 @@ struct MainTabView: View {
                 .tabItem {
                     Label("Postępy", systemImage: "arrow.up.right")
                 }
+
+            PlateCalculatorView()
+                .tabItem {
+                    Label("Talerze", systemImage: "scalemass")
+                }
         }
     }
 }

@@ -11,8 +11,14 @@ struct ExerciseProgressView: View {
     )
     private var completedSessions: [WorkoutSession]
 
+    @State private var selectedRange: ChartRange = .threeMonths
+
     private var entries: [ExerciseHistoryEntry] {
         WorkoutStats.history(for: exerciseName, in: completedSessions)
+    }
+
+    private var records: ExerciseRecords {
+        ExerciseRecordsCalculator.records(for: exerciseName, in: completedSessions)
     }
 
     var body: some View {
@@ -25,6 +31,10 @@ struct ExerciseProgressView: View {
                 }
                 .listRowBackground(Color.clear)
             } else {
+                ExerciseChartsSection(entries: entries, selectedRange: $selectedRange)
+
+                ExerciseRecordsSection(records: records)
+
                 Section("Poprzednie wyniki (najlepsza seria)") {
                     ForEach(entries) { entry in
                         HStack(alignment: .center) {

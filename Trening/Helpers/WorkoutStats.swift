@@ -7,6 +7,7 @@ struct ExerciseHistoryEntry: Identifiable {
     let bestWeightKg: Double
     let bestReps: Int
     let completedSetsCount: Int
+    let totalVolumeKg: Double
 }
 
 enum WorkoutStats {
@@ -75,10 +76,15 @@ enum WorkoutStats {
                 continue
             }
 
-            let completedCount = matchingExercises
-                .flatMap(\.sets)
-                .filter(\.isCompleted)
-                .count
+            let allSets = matchingExercises.flatMap(\.sets)
+            let completedSets = allSets.filter(\.isCompleted)
+            let completedCount = completedSets.count
+            let volumeSourceSets = completedSets.isEmpty
+                ? allSets.filter { $0.reps > 0 && $0.weightKg > 0 }
+                : completedSets
+            let totalVolume = volumeSourceSets.reduce(0.0) { partial, workoutSet in
+                partial + (workoutSet.weightKg * Double(workoutSet.reps))
+            }
 
             entries.append(
                 ExerciseHistoryEntry(
@@ -87,7 +93,8 @@ enum WorkoutStats {
                     routineName: session.routineNameSnapshot,
                     bestWeightKg: topSet.weightKg,
                     bestReps: topSet.reps,
-                    completedSetsCount: completedCount
+                    completedSetsCount: completedCount,
+                    totalVolumeKg: totalVolume
                 )
             )
         }
