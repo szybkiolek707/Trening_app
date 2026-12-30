@@ -35,6 +35,21 @@ struct CalendarDayCell: View {
             .background(backgroundView)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityDescription)
+    }
+
+    private var accessibilityDescription: String {
+        var parts = ["Dzień \(dayNumber)"]
+        if isToday {
+            parts.append("dzisiaj")
+        }
+        if hasWorkout {
+            parts.append("trening siłowy")
+        }
+        if hasOtherActivity {
+            parts.append("inna aktywność")
+        }
+        return parts.joined(separator: ", ")
     }
 
     private var textColor: Color {

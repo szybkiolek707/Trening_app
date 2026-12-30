@@ -138,7 +138,7 @@ struct BodyWeightView: View {
     }
 
     private func deleteEntries(at offsets: IndexSet) {
-        for index in offsets {
+        for index in offsets where entries.indices.contains(index) {
             modelContext.delete(entries[index])
         }
         try? modelContext.save()

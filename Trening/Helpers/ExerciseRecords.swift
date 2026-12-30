@@ -51,7 +51,7 @@ struct ExerciseRecords {
     }
 
     func breaksRecord(weightKg: Double, reps: Int) -> Bool {
-        guard weightKg > 0, reps > 0 else { return false }
+        guard weightKg.isFinite, weightKg > 0, reps > 0 else { return false }
 
         if let maxWeight, weightKg > maxWeight.weightKg + 0.001 {
             return true
@@ -74,16 +74,20 @@ struct ExerciseRecords {
 enum ExerciseRecordsCalculator {
     /// Szacowany 1RM według wzoru Epleya: w * (1 + r / 30). Dla 1 powtórzenia zwraca dokładnie ciężar w.
     static func epleyOneRepMax(weightKg: Double, reps: Int) -> Double {
-        guard weightKg > 0, reps > 0 else { return 0 }
+        guard weightKg.isFinite, weightKg > 0, reps > 0 else { return 0 }
         if reps == 1 {
             return weightKg
         }
         return weightKg * (1.0 + Double(reps) / 30.0)
     }
 
-    static func filteredEntries(_ entries: [ExerciseHistoryEntry], range: ChartRange) -> [ExerciseHistoryEntry] {
+    static func filteredEntries(
+        _ entries: [ExerciseHistoryEntry],
+        range: ChartRange,
+        referenceDate: Date = .now
+    ) -> [ExerciseHistoryEntry] {
         let ascending = entries.sorted { $0.date < $1.date }
-        guard let cutoff = range.cutoffDate() else {
+        guard let cutoff = range.cutoffDate(from: referenceDate) else {
             return ascending
         }
         return ascending.filter { $0.date >= cutoff }

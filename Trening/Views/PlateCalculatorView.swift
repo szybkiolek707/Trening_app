@@ -104,9 +104,13 @@ struct PlateCalculatorView: View {
                 PlateVisualRow(platesPerSide: calculation.platesPerSide)
 
                 if calculation.platesPerSide.isEmpty {
-                    Text("Brak talerzy do założenia — sama sztanga.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    Text(
+                        calculation.isExact
+                            ? "Brak talerzy do założenia — sama sztanga."
+                            : "Brak pasujących talerzy dla wybranego ciężaru."
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 } else {
                     ForEach(calculation.platesPerSide) { item in
                         HStack {

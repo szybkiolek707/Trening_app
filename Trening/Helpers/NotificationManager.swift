@@ -1,20 +1,35 @@
 import Foundation
 import UserNotifications
 
-enum NotificationManager {
+nonisolated enum NotificationManager {
     private static let restTimerIdentifier = "trening.rest.timer"
+    private static let generationLock = NSLock()
+    private static var scheduleGeneration: UInt64 = 0
+
+    private static func nextGeneration() -> UInt64 {
+        generationLock.lock()
+        defer { generationLock.unlock() }
+        scheduleGeneration &+= 1
+        return scheduleGeneration
+    }
+
+    private static func isCurrentGeneration(_ generation: UInt64) -> Bool {
+        generationLock.lock()
+        defer { generationLock.unlock() }
+        return scheduleGeneration == generation
+    }
 
     static func requestAuthorizationAndScheduleRest(endDate: Date) {
-        let center = UNUserNotificationCenter.current()
-        center.getNotificationSettings { settings in
+        let generation = nextGeneration()
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            guard isCurrentGeneration(generation) else { return }
             switch settings.authorizationStatus {
             case .authorized, .provisional, .ephemeral:
-                scheduleRestNotification(endDate: endDate)
+                scheduleRestNotification(endDate: endDate, generation: generation)
             case .notDetermined:
-                center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
-                    if granted {
-                        scheduleRestNotification(endDate: endDate)
-                    }
+                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
+                    guard granted, isCurrentGeneration(generation) else { return }
+                    scheduleRestNotification(endDate: endDate, generation: generation)
                 }
             case .denied:
                 break
@@ -25,7 +40,13 @@ enum NotificationManager {
     }
 
     static func scheduleRestNotification(endDate: Date) {
-        cancelRestNotification()
+        let generation = nextGeneration()
+        scheduleRestNotification(endDate: endDate, generation: generation)
+    }
+
+    private static func scheduleRestNotification(endDate: Date, generation: UInt64) {
+        guard isCurrentGeneration(generation) else { return }
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [restTimerIdentifier])
         let interval = endDate.timeIntervalSinceNow
         guard interval > 1 else { return }
 
@@ -44,6 +65,7 @@ enum NotificationManager {
     }
 
     static func cancelRestNotification() {
+        _ = nextGeneration()
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [restTimerIdentifier])
     }
 }

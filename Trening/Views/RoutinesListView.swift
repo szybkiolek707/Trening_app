@@ -178,8 +178,9 @@ struct RoutinesListView: View {
                     pendingRoutineToStart = nil
                 }
                 Button("Zastąp nowym", role: .destructive) {
-                    if let current = currentActiveSession {
-                        modelContext.delete(current)
+                    NotificationManager.cancelRestNotification()
+                    for active in activeSessions {
+                        modelContext.delete(active)
                     }
                     if let routine = pendingRoutineToStart {
                         startWorkout(from: routine)

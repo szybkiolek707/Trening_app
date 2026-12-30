@@ -169,10 +169,16 @@ struct RoutineDetailView: View {
 
     private func deleteExercises(at offsets: IndexSet) {
         let current = sortedExercises
-        for index in offsets {
-            modelContext.delete(current[index])
+        var deletedIDs = Set<UUID>()
+        for index in offsets where current.indices.contains(index) {
+            let exercise = current[index]
+            deletedIDs.insert(exercise.id)
+            modelContext.delete(exercise)
         }
-        reindexExercises()
+        let remaining = current.filter { !deletedIDs.contains($0.id) }
+        for (index, exercise) in remaining.enumerated() {
+            exercise.order = index
+        }
         routine.updatedAt = .now
         try? modelContext.save()
     }
@@ -185,11 +191,5 @@ struct RoutineDetailView: View {
         }
         routine.updatedAt = .now
         try? modelContext.save()
-    }
-
-    private func reindexExercises() {
-        for (index, exercise) in sortedExercises.enumerated() {
-            exercise.order = index
-        }
     }
 }

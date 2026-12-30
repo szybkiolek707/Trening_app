@@ -35,41 +35,52 @@ enum PlateCalculator {
         barbellWeightKg: Double,
         enabledPlatesKg: [Double]
     ) -> PlateCalculationResult {
-        guard targetWeightKg >= barbellWeightKg - 0.001 else {
+        let safeBarbell = (barbellWeightKg.isFinite && barbellWeightKg >= 0)
+            ? min(barbellWeightKg, Formatting.maxWeightKg)
+            : 0
+        let safeTarget = (targetWeightKg.isFinite && targetWeightKg >= 0)
+            ? min(targetWeightKg, Formatting.maxWeightKg)
+            : 0
+
+        guard safeTarget >= safeBarbell - 0.001 else {
             return PlateCalculationResult(
-                targetWeightKg: targetWeightKg,
-                barbellWeightKg: barbellWeightKg,
+                targetWeightKg: safeTarget,
+                barbellWeightKg: safeBarbell,
                 platesPerSide: [],
-                achievedWeightKg: barbellWeightKg,
+                achievedWeightKg: safeBarbell,
                 remainderPerSideKg: 0
             )
         }
 
-        let sortedPlates = enabledPlatesKg
-            .filter { $0 > 0 }
-            .sorted(by: >)
+        // Deduplikacja po wadze w gramach i sortowanie malejąco.
+        var platesByGrams: [Int: Double] = [:]
+        for plate in enabledPlatesKg where plate.isFinite && plate > 0 && plate <= Formatting.maxWeightKg {
+            let grams = Int((plate * 1000).rounded())
+            if grams > 0 && platesByGrams[grams] == nil {
+                platesByGrams[grams] = Double(grams) / 1000.0
+            }
+        }
+        let sortedPlateGrams = platesByGrams.keys.sorted(by: >)
 
         // Obliczenia w gramach (całkowite) eliminują błędy zmiennoprzecinkowe.
-        var remainingGrams = Int(((targetWeightKg - barbellWeightKg) / 2.0 * 1000).rounded())
+        var remainingGrams = Int(((safeTarget - safeBarbell) / 2.0 * 1000).rounded())
         var result: [PlateCount] = []
 
-        for plate in sortedPlates {
-            let plateGrams = Int((plate * 1000).rounded())
-            guard plateGrams > 0 else { continue }
+        for plateGrams in sortedPlateGrams {
             let count = remainingGrams / plateGrams
-            if count > 0 {
-                result.append(PlateCount(weightKg: plate, countPerSide: count))
+            if count > 0, let plateWeight = platesByGrams[plateGrams] {
+                result.append(PlateCount(weightKg: plateWeight, countPerSide: count))
                 remainingGrams -= count * plateGrams
             }
         }
 
         let remainderPerSideKg = Double(remainingGrams) / 1000.0
         let achievedPerSideKg = result.reduce(0.0) { $0 + ($1.weightKg * Double($1.countPerSide)) }
-        let achievedTotalKg = barbellWeightKg + (achievedPerSideKg * 2.0)
+        let achievedTotalKg = safeBarbell + (achievedPerSideKg * 2.0)
 
         return PlateCalculationResult(
-            targetWeightKg: targetWeightKg,
-            barbellWeightKg: barbellWeightKg,
+            targetWeightKg: safeTarget,
+            barbellWeightKg: safeBarbell,
             platesPerSide: result,
             achievedWeightKg: achievedTotalKg,
             remainderPerSideKg: remainderPerSideKg

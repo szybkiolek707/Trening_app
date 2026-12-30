@@ -23,15 +23,31 @@ struct MainTabView: View {
                     Label("Postępy", systemImage: "arrow.up.right")
                 }
 
-            PlateCalculatorView()
+            MoreView()
                 .tabItem {
-                    Label("Talerze", systemImage: "scalemass")
+                    Label("Więcej", systemImage: "ellipsis.circle")
+                }
+        }
+    }
+}
+
+private struct MoreView: View {
+    var body: some View {
+        NavigationStack {
+            List {
+                NavigationLink {
+                    PlateCalculatorView(isPresentedAsSheet: false)
+                } label: {
+                    Label("Kalkulator talerzy", systemImage: "scalemass")
                 }
 
-            BodyWeightView()
-                .tabItem {
-                    Label("Waga", systemImage: "chart.line.uptrend.xyaxis")
+                NavigationLink {
+                    BodyWeightView()
+                } label: {
+                    Label("Waga ciała", systemImage: "chart.line.uptrend.xyaxis")
                 }
+            }
+            .navigationTitle("Więcej")
         }
     }
 }

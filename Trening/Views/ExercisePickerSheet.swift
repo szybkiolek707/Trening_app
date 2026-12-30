@@ -13,7 +13,7 @@ struct ExercisePickerSheet: View {
     @State private var searchText = ""
     @State private var selectedMuscle: MuscleGroup? = nil
     @State private var selectedEquipment: EquipmentType? = nil
-    @State private var defaultRestSeconds = 90
+    private let defaultRestSeconds = 90
     @State private var isPresentingCustom = false
 
     private var filteredDefinitions: [ExerciseDefinition] {

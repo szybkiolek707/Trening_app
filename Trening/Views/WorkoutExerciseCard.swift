@@ -132,8 +132,9 @@ struct WorkoutExerciseCard: View {
     }
 
     private func deleteSet(_ workoutSet: WorkoutSet) {
+        let remaining = sortedSets.filter { $0.id != workoutSet.id }
         modelContext.delete(workoutSet)
-        for (index, item) in exercise.sortedSets.enumerated() {
+        for (index, item) in remaining.enumerated() {
             item.order = index
         }
         onDataChanged()

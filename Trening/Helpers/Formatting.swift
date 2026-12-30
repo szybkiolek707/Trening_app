@@ -2,6 +2,35 @@ import Foundation
 
 enum Formatting {
     static let polishLocale = Locale(identifier: "pl_PL")
+    static let maxWeightKg: Double = 10_000
+
+    private static let shortDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = polishLocale
+        formatter.dateFormat = "d MMM yyyy"
+        return formatter
+    }()
+
+    private static let dayAndMonthFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = polishLocale
+        formatter.dateFormat = "d MMM"
+        return formatter
+    }()
+
+    private static let dateTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = polishLocale
+        formatter.dateFormat = "d MMM yyyy, HH:mm"
+        return formatter
+    }()
+
+    private static let monthYearFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = polishLocale
+        formatter.dateFormat = "LLLL yyyy"
+        return formatter
+    }()
 
     static func duration(from seconds: Int) -> String {
         let clamped = max(0, seconds)
@@ -15,25 +44,31 @@ enum Formatting {
     }
 
     static func weightText(_ value: Double) -> String {
-        if value == 0 {
+        guard value.isFinite else { return "0" }
+        let rounded = (value * 100).rounded() / 100
+        if rounded == 0 {
             return "0"
         }
-        if value.truncatingRemainder(dividingBy: 1) == 0 {
-            return String(format: "%.0f", value)
+        if rounded.truncatingRemainder(dividingBy: 1) == 0 {
+            return String(format: "%.0f", rounded)
         }
-        return String(format: "%.2f", value)
-            .replacingOccurrences(of: "0$", with: "", options: .regularExpression)
+        return String(format: "%.2f", rounded)
+            .replacingOccurrences(of: "\\.?0+$", with: "", options: .regularExpression)
             .replacingOccurrences(of: ".", with: ",")
     }
 
-    static func parseWeight(_ text: String) -> Double? {
+    static func parseWeight(_ text: String, maxWeightKg: Double = Formatting.maxWeightKg) -> Double? {
         let normalized = text
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: ",", with: ".")
         if normalized.isEmpty {
             return 0
         }
-        guard let value = Double(normalized), value >= 0 else {
+        guard let value = Double(normalized),
+              value.isFinite,
+              value >= 0,
+              value <= maxWeightKg
+        else {
             return nil
         }
         return value
@@ -44,31 +79,19 @@ enum Formatting {
     }
 
     static func shortDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = polishLocale
-        formatter.dateFormat = "d MMM yyyy"
-        return formatter.string(from: date)
+        shortDateFormatter.string(from: date)
     }
 
     static func dayAndMonth(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = polishLocale
-        formatter.dateFormat = "d MMM"
-        return formatter.string(from: date)
+        dayAndMonthFormatter.string(from: date)
     }
 
     static func dateTime(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = polishLocale
-        formatter.dateFormat = "d MMM yyyy, HH:mm"
-        return formatter.string(from: date)
+        dateTimeFormatter.string(from: date)
     }
 
     static func monthYear(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = polishLocale
-        formatter.dateFormat = "LLLL yyyy"
-        let text = formatter.string(from: date)
+        let text = monthYearFormatter.string(from: date)
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 

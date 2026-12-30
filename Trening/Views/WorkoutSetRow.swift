@@ -80,7 +80,7 @@ struct WorkoutSetRow: View {
                 .onChange(of: repsText) { _, newValue in
                     let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
                     let parsed = trimmed.isEmpty ? 0 : (Int(trimmed) ?? workoutSet.reps)
-                    let clamped = max(0, parsed)
+                    let clamped = min(9999, max(0, parsed))
                     if workoutSet.reps != clamped {
                         workoutSet.reps = clamped
                         onChanged()
